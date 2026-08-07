@@ -22,8 +22,6 @@ The scripts cover heatwave identification, construction of county-level exposure
 ├── 11_health_inequality.R
 ├── 12_ac_stock_benchmark.py
 ├── 13_adaptation_regression.py
-├── data/                 # User-supplied inputs; data files are not versioned
-└── outputs/              # Generated tables and figures; not versioned
 ```
 
 ## Script guide
