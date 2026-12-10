@@ -1,106 +1,69 @@
 # Household Cooling Adaptation Code
 
-This repository contains the analysis code associated with the manuscript
-**“From comfort to survival: The shifting function of household cooling and the adaptation trap in mild climates.”**
+This repository contains the analysis of household air conditioning (AC), heat-related mortality, cooling electricity use and direct costs in China. The county-level analysis covers 2,456 counties in 28 provinces under SSP126, SSP245 and SSP585, using daily mean temperatures from 21 climate models.
 
-The scripts cover heatwave identification, construction of county-level exposure data, projected air-conditioning (AC) ownership, mortality and health-benefit calculations, AC-stock projections, cost–benefit analysis, sensitivity analyses, and the figures derived from those results.
+## Analysis scenarios
 
-## Repository structure
+| Scenario | Days used to estimate mortality | Days eligible for protection from additional AC adoption |
+| --- | --- | --- |
+| M2 (main analysis) | June–September days above 22°C that reach a county heat-risk threshold | Eligible risk days above 26°C |
+| M1 | Same four heat-risk grades and temperature floor as M2 | All eligible risk days |
+| S1 | Year-round heatwave events with at least two consecutive days at or above the local 99th percentile of daily mean temperature | All event days |
 
-```text
-.
-├── 01_heatwave_calculation.py
-├── 02_build_exposure_dataset.py
-├── 03_ac_penetration.py
-├── 04_mortality_and_health_benefits.py
-├── 05_ac_stock_projection.py
-├── 06_cost_benefit_analysis.py
-├── 07_vsl_sensitivity.py
-├── 08_ac_protection_sensitivity.py
-├── 09_cost_sensitivity.py
-├── 10_gcm_aei_sensitivity.R
-├── 11_health_inequality.R
-├── 12_ac_stock_benchmark.py
-├── 13_adaptation_regression.py
+The reference case holds AC coverage at its 2014 level. Mortality protection is avoided deaths divided by reference deaths. Figure 2 orders counties by their increase in AC coverage from 2014 to 2060. The energy analysis reports projected 2060 cooling electricity per additional death avoided. The cost-offset ratio divides the value of avoided deaths by annual additional direct costs. The China VSL calculation uses a 2020 baseline of US$1.70 million, national GDP per capita of RMB 73,338 and an income elasticity of 0.5.
+
+## Set up
+
+Run the commands from the repository root in a Python environment. Install the analysis and plotting packages with `python -m pip install -r requirements.txt`. The temperature settings are in [settings.json](settings.json).
+
+Place the prepared study files in the following locations relative to the repository root. The manuscript’s Data availability statement gives access information for the source datasets. The proprietary IMED|TEC model code is available from the corresponding author upon reasonable request.
+
+| Location | Prepared inputs |
+| --- | --- |
+| `inputs/` | `Heat_Health_Warning.xlsx` (county thresholds and national excess risks), `graded_ER_original.csv` (risk estimates and uncertainty limits) |
+| `inputs/` | `county_locations.csv`, `county_population.csv`, `future_daily_baseline_2060.csv`, `AC_atleastone_poisson.csv` |
+| `inputs/` | `economic_reference.csv`, `electricity_reference.csv`, `original_province_AC_axis.csv`, `historical_electricity.json` |
+| `inputs/daily_manifest.json` and `inputs/daily_tmean/` | Model list and 63 files named `SSP{ssp}_{model}.npz`. Each file contains county codes, matched grid coordinates, month, daily mean temperature in kelvin and the local P99 threshold in kelvin. |
+| `maps/` | Figure 1 uses `中国_省.geojson` and `china_county/中国_县.geojson`. |
+
+## Run the analysis
+
+```shell
+python code/0_run_all_main_and_sensitivity.py
 ```
 
-## Script guide
+The driver runs stages 1.1–1.8 for exposure, county inputs, AC coverage, mortality, electricity and costs. Results are written to `results/M2/`, `results/M1/` and `results/S1/`. Figure 3 electricity totals are written to `results/common/figure3_electricity_unchanged.csv`.
 
-| Script | Purpose | Position in workflow |
-|---|---|---|
-| `01_heatwave_calculation.py` | Calculate grid-cell heatwave days and events using local percentile thresholds. | Run once for each SSP. |
-| `02_build_exposure_dataset.py` | Combine GCM results with climate-driven AC changes, mortality, household, and AC-distribution inputs. | After script 01. |
-| `03_ac_penetration.py` | Convert mean household AC ownership into the probability of owning at least one unit using a Poisson model. | After script 02. |
-| `04_mortality_and_health_benefits.py` | Estimate heatwave mortality with and without AC adaptation and create health/electricity summaries and figures. | After script 03 and provision of the cooling-electricity input. |
-| `05_ac_stock_projection.py` | Disaggregate provincial AC stocks to counties and aggregate adjusted future stocks. | After script 02. |
-| `06_cost_benefit_analysis.py` | Calculate capital and energy costs, dynamic VSL benefits, benefit–cost ratios, and related figures. | After scripts 04 and 05. |
-| `07_vsl_sensitivity.py` | Compare unit costs with alternative VSL specifications. | After script 06. |
-| `08_ac_protection_sensitivity.py` | Vary AC protection effectiveness and excess-risk decay. | After script 03. |
-| `09_cost_sensitivity.py` | Decompose costs and vary the discount rate and VSL specification. | After script 06. |
-| `10_gcm_aei_sensitivity.R` | Summarize adaptation-exposure-index results across GCMs. | After generation of AEI scenario tables. |
-| `11_health_inequality.R` | Calculate and plot provincial mortality-benefit inequality. | After script 04. |
-| `12_ac_stock_benchmark.py` | Compare modelled and observed provincial AC stocks in 2020. | Independent consistency check. |
-| `13_adaptation_regression.py` | Run the provincial adaptation-trap robustness regression. | After scripts 03 and 05. |
+Run `python code/supplementary_table_13b.py` after the main analysis to generate `results/supplementary_table_13b.csv`. It compares provincial reference deaths for warning level 3, daily mean-temperature heatwaves and daily maximum-temperature heatwaves. The maximum-temperature calculation uses the model-specific event-day counts in `AC_atleastone_poisson.csv`.
 
-Scripts 01–03, 05, and 07–13 provide command-line options; run a script with `--help` to see them. Scripts 04 and 06 preserve the sequential analysis used for the manuscript and should be run from the repository root.
+## Draw the figures
 
-## Software requirements
+Run the desired figure scripts after the main analysis.
 
-- Python 3.10 or later
-- R 4.0 or later
-- Tested workflow inputs use CSV, Excel, GeoJSON, GeoTIFF, and NetCDF formats.
-
-Create a Python environment and install the dependencies:
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+```shell
+python code/1.4a_Figure1.py
+python code/1.4b_Figure1_sensitivity.py
+python code/1.4c_Figure2.py
+python code/1.5a_Figure4.py
+python code/1.6a_Figure5.py
 ```
 
-Install the required R packages:
+Figures and their plotting tables are saved under `figures/`. For the version of Figure 2 with the 21°C and 23°C sensitivity ranges, run the following after `1.4c_Figure2.py`.
 
-```r
-install.packages(c(
-  "dplyr", "ggplot2", "patchwork", "purrr", "RColorBrewer",
-  "readr", "readxl", "scales", "stringr", "tidyr"
-))
+```shell
+python code/2_absolute_floor_sensitivity.py
+python code/1.4d_Figure2_floor_sensitivity.py
 ```
 
-Geospatial Python packages may be easier to install with Conda on systems where compiled geospatial libraries are unavailable.
+## Propagate uncertainty
 
-## Running the main workflow
+After the main analysis and `1.4c_Figure2.py`, run these two scripts in order. The first combines excess-risk draws with climate-model variation and checks the point estimates against the Figure 2 table. The second carries those draws into the economic results.
 
-Place the required input files under `data/` as described in [`data/README.md`](data/README.md). All paths are relative, so no source-code edits are needed for local directories.
-
-From the repository root, calculate heatwave metrics for the three scenarios:
-
-```bash
-python 01_heatwave_calculation.py --ssp 126
-python 01_heatwave_calculation.py --ssp 245
-python 01_heatwave_calculation.py --ssp 585
+```shell
+python code/7_ER_GCM_uncertainty.py
+python code/1.9_Uncertainty_economics.py
 ```
 
-Then run the core data-processing sequence:
+Outputs are saved under `results/uncertainty_ER_GCM_20261113/` and `results/uncertainty_economics/`.
 
-```bash
-python 02_build_exposure_dataset.py
-python 03_ac_penetration.py
-python 04_mortality_and_health_benefits.py
-python 05_ac_stock_projection.py
-python 06_cost_benefit_analysis.py
-```
-
-The sensitivity and robustness scripts can be run after their prerequisite outputs have been created. Generated files are written under `outputs/data/` and `outputs/figures/`.
-
-## Data and code availability
-
-This repository distributes analysis code only. Raw mortality records and other restricted or licensed inputs are not included. Access to those inputs is governed by the relevant data providers and by the data-availability statement in the manuscript. The repository therefore documents the expected schemas and filenames without redistributing protected data.
-
-The custom Python and R code used for the reported analysis is included here. The core source code of the proprietary IMED|TEC model is not included and is available from the corresponding author upon reasonable request. Model-derived inputs required by these scripts should be placed in `data/` using the filenames documented in [`data/README.md`](data/README.md).
-
-## License
-
-The code is released under the MIT License; see [`LICENSE`](LICENSE).
+The [August 2026 workflow](https://github.com/JoannaZHOU-sumi/Household-Cooling-Adaptation-Code/tree/1ef00228cec0de39f7956c45fa6205b0061d3142) contains the earlier daily maximum-temperature analysis and the scripts for AC stock projections and benchmarking.
